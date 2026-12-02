@@ -1,124 +1,109 @@
 import tkinter as tk
-import datetime
+import random
+
 win = tk.Tk()
-win.title('Digitalne hodinky')
-canvas = tk.Canvas(win, height = 500, width = 500, bg = 'white')
+win.title("Kocky")
+canvas = tk.Canvas(win, height=300, width=600, bg="white")
 canvas.pack()
 
-class Palicka:
-    def __init__(self, canvas, x, y, dx, dy, color):
-        self.id = canvas.create_rectangle(x, y, x + dx, y + dy, fill=color)
+
+class Dot:
+    def __init__(self, canvas, x, y):
         self.canvas = canvas
-        self.visible = True
-    
+        self.id = canvas.create_oval(x - 8, y - 8, x + 8, y + 8, fill='black')
+
     def on(self):
-        self.canvas.itemconfig(self.id, state = 'normal')
-        self.visible = True
+        self.canvas.itemconfig(self.id, state='normal')
 
     def off(self):
-        self.canvas.itemconfig(self.id, state = 'hidden')
-        self.visible = False
+        self.canvas.itemconfig(self.id, state='hidden')
 
-class Segment:
-    def __init__(self,canvas,x,y,s,b,color):
-        self.sticks = []
-        self.sticks.append(Palicka(canvas, x+s,y,b,s,color))
-        self.sticks.append(Palicka(canvas, x+s+b,y+s,s,b,color))
-        self.sticks.append(Palicka(canvas, x+s,y+s+b,b,s,color))
-        self.sticks.append(Palicka(canvas, x,y+s,s,b,color))
-        self.sticks.append(Palicka(canvas, x+s+b,y+s+b+s,s,b,color))
-        self.sticks.append(Palicka(canvas, x+s,y+s+s+b+b,b,s,color))
-        self.sticks.append(Palicka(canvas, x,y+s+b+s,s,b,color))
+
+class Die:
+    def __init__(self, canvas, x, y):
+        canvas.create_rectangle(x, y, x + 80, y + 80, width=3)
+        self.dots = []
+        # 0 . 1
+        # 2 3 4
+        # 5 . 6
+        self.dots.append(Dot(canvas, x + 20, y + 20))
+        self.dots.append(Dot(canvas, x + 60, y + 20))
+        self.dots.append(Dot(canvas, x + 20, y + 40))
+        self.dots.append(Dot(canvas, x + 40, y + 40))
+        self.dots.append(Dot(canvas, x + 60, y + 40))
+        self.dots.append(Dot(canvas, x + 20, y + 60))
+        self.dots.append(Dot(canvas, x + 60, y + 60))
         self.canvas = canvas
-        corners = [
-            (0, 1, x+s+b, y+s, -1, 1),
-            (0, 3, x+s, y+s, 1, 1),
-            (2, 1, x+s+b, y+s+b, -1, -1),
-            (2, 3, x+s, y+s+b, 1, -1),
-            (2, 4, x+s+b, y+2*s+b, -1, 1),
-            (2, 6, x+s, y+2*s+b, 1, 1),
-            (5, 4, x+s+b, y+2*s+2*b, -1, -1),
-            (5, 6, x+s, y+2*s+2*b, 1, -1),
-        ]
-        self.corners = []
-        for first, second, cx, cy, hside, vside in corners:
-            corner = canvas.create_polygon(
-                cx, cy,
-                cx, cy - vside * s,
-                cx - hside * s, cy,
-                fill=color, outline=color, state='hidden'
-            )
-            self.corners.append((corner, first, second))
+        self.value = 1
+        self.show(1)
 
     def showall(self):
-        for s in self.sticks:
-            s.on()
-    def hideall(self):
-        for s in self.sticks:
-            s.off()
+        for d in self.dots:
+            d.on()
 
-    def show(self,number):
-        if number == 0:
-            self.showall()
-            self.sticks[2].off()
-        elif number == 1:
+    def hideall(self):
+        for d in self.dots:
+            d.off()
+
+    def show(self, number):
+        self.value = number
+        if number == 1:
             self.hideall()
-            self.sticks[1].on()
-            self.sticks[4].on()
+            self.dots[3].on()
         elif number == 2:
-            self.showall()
-            self.sticks[4].off()
-            self.sticks[3].off()
-        elif number == 3:
-            self.showall()
-            self.sticks[3].off()
-            self.sticks[6].off()
-        elif number == 4:
             self.hideall()
-            self.sticks[2].on()
-            self.sticks[4].on()
-            self.sticks[3].on()
-            self.sticks[1].on()
+            self.dots[0].on()
+            self.dots[6].on()
+        elif number == 3:
+            self.hideall()
+            self.dots[0].on()
+            self.dots[3].on()
+            self.dots[6].on()
+        elif number == 4:
+            self.showall()
+            self.dots[2].off()
+            self.dots[3].off()
+            self.dots[4].off()
         elif number == 5:
             self.showall()
-            self.sticks[1].off()
-            self.sticks[6].off()
+            self.dots[2].off()
+            self.dots[4].off()
         elif number == 6:
             self.showall()
-            self.sticks[1].off()
-        elif number == 7:
-            self.hideall()
-            self.sticks[0].on()
-            self.sticks[1].on()
-            self.sticks[4].on()
-        elif number == 8:
-            self.showall()
-        elif number == 9:
-            self.showall()
-            self.sticks[6].off()
+            self.dots[3].off()
 
-        for corner, first, second in self.corners:
-            state = 'normal' if self.sticks[first].visible and self.sticks[second].visible else 'hidden'
-            self.canvas.itemconfig(corner, state=state)
 
-segmenty = []
-for i in range(6):
-    segment = Segment(canvas, 25 + (i * 78), 205, 10, 30, "green")
-    segmenty.append(segment)
+class DiceCup:
+    def __init__(self, canvas, x, y, n):
+        self.canvas = canvas
+        self.dice = []
+        for i in range(n):
+            self.dice.append(Die(canvas, x + i * 120, y))
+        self.rolling = False
+        self.count = 0
 
-def update():
-    cas = datetime.datetime.now()
-    hodiny = cas.hour
-    minuty = cas.minute
-    sekundy = cas.second
-    cas = str(hodiny).zfill(2) + str(minuty).zfill(2) + str(sekundy).zfill(2)
+    def roll(self):
+        if self.rolling:
+            return
+        self.rolling = True
+        self.count = 0
+        self.animate()
 
-    for i in range(len(segmenty)):
-        cislo = int(cas[i])
-        segmenty[i].show(cislo)
+    def animate(self):
+        for d in self.dice:
+            d.show(random.randint(1, 6))
+        self.count += 1
+        if self.count < 10:
+            self.canvas.after(80, self.animate)
+        else:
+            self.rolling = False
 
-    win.after(1000, update)
 
-update()
+cup = DiceCup(canvas, 50, 100, 4)
+
+# ukazat konkretne cislo iba na jednej kocke (prva kocka ma index 0):
+cup.dice[0].show(2)
+
+tk.Button(win, text="Hod", font=("Arial", 16), command=cup.roll).pack()
+
 win.mainloop()
-
